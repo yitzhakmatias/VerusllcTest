@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <RootNamespace>Verus.Companies.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <!--
+    HEXAGONAL RULE: the Domain is the innermost hexagon.
+    It has ZERO PackageReference and ZERO ProjectReference entries, by design.
+    If a package is ever added here, the dependency rule has been broken.
+  -->
+
+</Project>
