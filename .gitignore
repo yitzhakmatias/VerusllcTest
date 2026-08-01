@@ -1,0 +1,51 @@
+# ---- .NET ----
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.user
+*.suo
+*.userprefs
+.vs/
+artifacts/
+TestResults/
+*.trx
+*.coverage
+coverage*.json
+coverage*.xml
+*.received.*
+
+# Local database files created when the Sqlite provider is selected
+*.db
+*.db-shm
+*.db-wal
+
+# ---- Node / Angular ----
+node_modules/
+dist/
+out-tsc/
+.angular/
+npm-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ---- Editors ----
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Secrets ----
+# appsettings.json ships a placeholder signing key on purpose; real secrets
+# belong in user-secrets or environment variables, never in the repo.
+appsettings.Local.json
+appsettings.*.Local.json
+*.pfx
+.env
+.env.local
+
+# ---- Python helper ----
+__pycache__/
+*.pyc
