@@ -10,16 +10,36 @@ searching company records.
 
 ---
 
-## Quick start
+## Prerequisites
 
-Two terminals.
+| Tool | Version | Check with |
+|---|---|---|
+| .NET SDK | 10.0 or later | `dotnet --version` |
+| Node.js | 20 or later | `node --version` |
+| npm | 10 or later | `npm --version` |
 
-**Backend**
+No database, no Docker, no other services. The API runs against an in-memory
+store and seeds itself on startup.
+
+---
+
+## Running the backend
+
+From the repository root:
 
 ```bash
 cd backend
+
+# 1. Restore and build. Restore is implicit in `run`, but doing it explicitly
+#    makes a package problem obvious before the app tries to start.
+dotnet restore
+dotnet build
+
+# 2. Run the API.
 dotnet run --project src/Verus.Companies.Api
 ```
+
+The API is then available at:
 
 | What | Where |
 |---|---|
@@ -28,21 +48,109 @@ dotnet run --project src/Verus.Companies.Api
 | Swagger UI | http://localhost:5000/swagger |
 | Health check | http://localhost:5000/health |
 
-**Frontend**
+Browsing to `http://localhost:5000` redirects to Swagger.
+
+**Confirm it started:**
+
+```bash
+curl http://localhost:5000/health          # -> Healthy
+```
+
+### If HTTPS fails to start
+
+The default profile binds both ports and needs a trusted development
+certificate. If you see a certificate error, either trust one:
+
+```bash
+dotnet dev-certs https --trust
+```
+
+…or skip HTTPS entirely — the frontend talks to the HTTP port anyway:
+
+```bash
+dotnet run --project src/Verus.Companies.Api --launch-profile http-only
+```
+
+### If port 5000 is already in use
+
+```bash
+dotnet run --project src/Verus.Companies.Api --urls "http://localhost:5050"
+```
+
+Change `apiBaseUrl` in `frontend/src/environments/environment.ts` to match, or
+the frontend will keep calling port 5000.
+
+### Configuration worth knowing
+
+All in `backend/src/Verus.Companies.Api/appsettings.json`:
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `Persistence:Provider` | `InMemory` | `Sqlite` or `SqlServer` switch to a real database |
+| `Persistence:SeedSampleData` | `true` | Seeds five example companies on startup |
+| `Relevance:Threshold` | `0.55` | Minimum score for a submission to be accepted |
+| `Relevance:AllowLocalHosts` | `false` | `true` in Development, so `localhost` URLs bypass the relevance gate |
+| `Swagger:Enabled` | `true` | Set `false` to hide the endpoint explorer |
+| `Jwt:SigningKey` | placeholder | Must be 32+ characters; startup fails fast otherwise |
+| `DemoUsers:Users` | admin, analyst | Seed accounts, PBKDF2-hashed on load |
+
+---
+
+## Running the frontend
+
+In a second terminal, with the backend already running:
 
 ```bash
 cd frontend
 npm install
-npm start          # http://localhost:4200
+npm start
 ```
 
-**Sign in with** `admin` / `Passw0rd!` (or `analyst` / `Passw0rd!`).
+Open **http://localhost:4200** and sign in.
 
-### Running the tests
+| Username | Password |
+|---|---|
+| `admin` | `Passw0rd!` |
+| `analyst` | `Passw0rd!` |
+
+(That is a zero in `Passw0rd!`.)
+
+If the UI loads but every request fails, the backend is not running or is on a
+different port — the app says so explicitly rather than showing a generic error.
+
+Other frontend commands:
 
 ```bash
-cd backend && dotnet test        # NUnit: unit + integration
-cd frontend && npm test          # Jasmine/Karma
+npm run build      # production build into dist/
+npm run watch      # development build, watch mode
+npm test           # Jasmine/Karma
+```
+
+---
+
+## Running the tests
+
+```bash
+cd backend
+dotnet test                                          # everything
+dotnet test tests/Verus.Companies.UnitTests          # unit tests only
+dotnet test tests/Verus.Companies.IntegrationTests   # HTTP pipeline tests only
+dotnet test --filter "FullyQualifiedName~CompanyServiceTests"   # one fixture
+```
+
+```bash
+cd frontend
+npm test
+```
+
+The integration tests boot the real application through
+`WebApplicationFactory`, so they need no running server and no free port.
+
+Optionally, to reproduce the relevance-weight tuning:
+
+```bash
+cd backend/tests
+python3 verify_relevance.py    # 40 labelled pairs, expects 0 failures
 ```
 
 ### Trying the API without the UI
