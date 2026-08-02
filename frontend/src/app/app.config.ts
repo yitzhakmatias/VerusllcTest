@@ -24,6 +24,10 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideHttpClient(withInterceptors([jwtInterceptor])),
 
+    // No animations provider: Angular Material 22 no longer depends on
+    // @angular/animations — its transitions are pure CSS. Adding
+    // provideAnimationsAsync() here would pull in a package this app does not need.
+
     // Driven adapters bound to their ports.
     { provide: COMPANY_REPOSITORY, useClass: CompanyHttpRepository },
     { provide: AUTH_GATEWAY, useClass: AuthHttpGateway },

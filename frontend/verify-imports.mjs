@@ -26,7 +26,14 @@ const aliases = {
 };
 
 // Packages resolved by npm rather than by path; not our concern here.
-const externalPrefixes = ['@angular/', 'rxjs', 'tslib', 'zone.js', 'node:'];
+const externalPrefixes = [
+  '@angular/',
+  'rxjs',
+  'tslib',
+  'zone.js',
+  'chart.js',
+  'node:',
+];
 
 function walk(dir) {
   const found = [];

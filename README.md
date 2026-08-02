@@ -252,7 +252,27 @@ Nothing that consumes it changes.
 
 ## Frontend
 
-The same hexagonal split, in Angular:
+Angular 22 with Angular Material, styled as a dark dashboard in the
+[Black Dashboard](https://demos.creative-tim.com/black-dashboard-angular/) idiom:
+fixed sidebar, `#1e1e2f` canvas, `#27293d` cards, gradient accents.
+
+Two screens behind the shell:
+
+- **Dashboard** — headline figures (total companies, average relevance, strong
+  matches, weakest match) and a Chart.js relevance-distribution chart.
+- **Companies** — the submission form and the searchable results table.
+
+Every figure on the dashboard is derived from data the API actually returns.
+There are no invented metrics, and the stats are `computed()` from the same
+signal that feeds the companies table, so the two screens cannot disagree.
+
+**How the theming works.** Material's prebuilt `magenta-violet` theme supplies
+the full set of `--mat-sys-*` design tokens; `styles.css` repoints those tokens
+at the Black Dashboard palette. Every Material component reads those variables,
+so restyling the design system happens in one block rather than component by
+component — and no SCSS compilation step is introduced.
+
+The same hexagonal split as before:
 
 ```
 src/app/
@@ -261,6 +281,11 @@ src/app/
   infrastructure/  ADAPTERS: HTTP, localStorage, JWT interceptor, route guards
   ui/              standalone components — render signals, call services
 ```
+
+Worth noting what the UI rework touched: only `ui/` and one computed property in
+`application/`. The domain models, the ports, and every HTTP/storage adapter were
+untouched — which is the practical payoff of the layering, and is easy to verify
+in the diff.
 
 Ports are declared as an interface plus an `InjectionToken`, not an
 `@Injectable` class. That is what makes the dependency point inward: components

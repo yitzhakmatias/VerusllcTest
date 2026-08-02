@@ -9,7 +9,7 @@ import { CompanyListComponent } from './company-list.component';
   imports: [CompanyFormComponent, CompanyListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="page">
+    <div class="grid grid-2">
       <app-company-form />
       <app-company-list />
     </div>

@@ -1,6 +1,9 @@
 import { DecimalPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
 import { messageForField } from '@domain/models/app-error.model';
 import { CompanyService } from '@application/services/company.service';
 
@@ -14,96 +17,95 @@ import { CompanyService } from '@application/services/company.service';
 @Component({
   selector: 'app-company-form',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe],
+  imports: [
+    ReactiveFormsModule,
+    DecimalPipe,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <form class="card" [formGroup]="form" (ngSubmit)="submit()">
-      <h2>Add a company</h2>
-
-      @if (success(); as result) {
-        <div class="alert alert-success" role="status">
-          <strong>{{ result.company.name }}</strong> was added.
-          Relevance {{ result.relevance.score | number: '1.2-2' }}
-          (threshold {{ result.relevance.threshold | number: '1.2-2' }}).
-          <details>
-            <summary>Why it was accepted</summary>
-            <ul class="signals">
-              @for (signal of result.relevance.signals; track signal.name) {
-                <li>
-                  <code>{{ signal.name }}</code>
-                  <span class="score">{{ signal.score | number: '1.2-2' }}</span>
-                  <span class="detail">{{ signal.detail }}</span>
-                </li>
-              }
-            </ul>
-          </details>
-        </div>
-      }
-
-      @if (serverError(); as err) {
-        <div class="alert alert-error" role="alert">{{ err.message }}</div>
-      }
-
-      <label class="field">
-        <span>Company name</span>
-        <input
-          type="text"
-          formControlName="name"
-          placeholder="Contoso Manufacturing"
-          [class.invalid]="isInvalid('name')"
-        />
-        @if (isInvalid('name')) {
-          <small class="error">{{ nameError() }}</small>
-        }
-      </label>
-
-      <label class="field">
-        <span>Website URL</span>
-        <input
-          type="url"
-          formControlName="websiteUrl"
-          placeholder="https://www.contoso.com"
-          [class.invalid]="isInvalid('websiteUrl')"
-        />
-        @if (isInvalid('websiteUrl')) {
-          <small class="error">{{ websiteError() }}</small>
-        }
-      </label>
-
-      <p class="muted hint">
-        The name must be recognisably related to the domain — "Contoso" for
-        contoso.com is accepted, "Contoso" for google.com is not.
-      </p>
-
-      <div class="actions">
-        <button type="submit" class="btn btn-primary" [disabled]="companies.submitting()">
-          {{ companies.submitting() ? 'Submitting…' : 'Submit' }}
-        </button>
-        <button type="button" class="btn" (click)="reset()">Clear</button>
+    <section class="card">
+      <div class="card-head">
+        <h2>Add a company</h2>
+        <p>The name must be recognisably related to the domain.</p>
       </div>
-    </form>
+
+      <div class="card-body">
+        <form [formGroup]="form" (ngSubmit)="submit()">
+          @if (companies.lastResult(); as result) {
+            <div class="alert alert-success" role="status">
+              <span class="material-symbols-rounded" aria-hidden="true">check_circle</span>
+              <span>
+                <strong>{{ result.company.name }}</strong> was added — relevance
+                {{ result.relevance.score | number: '1.2-2' }}
+                (threshold {{ result.relevance.threshold | number: '1.2-2' }}).
+                <ul class="signals">
+                  @for (signal of result.relevance.signals; track signal.name) {
+                    <li class="signal">
+                      <code>{{ signal.name }}</code>
+                      <b>{{ signal.score | number: '1.2-2' }}</b>
+                      <span>{{ signal.detail }}</span>
+                    </li>
+                  }
+                </ul>
+              </span>
+            </div>
+          }
+
+          @if (companies.error(); as err) {
+            <div class="alert alert-danger" role="alert">
+              <span class="material-symbols-rounded" aria-hidden="true">error</span>
+              <span>{{ err.message }}</span>
+            </div>
+          }
+
+          <mat-form-field appearance="fill">
+            <mat-label>Company name</mat-label>
+            <input matInput formControlName="name" placeholder="Contoso Manufacturing" />
+            @if (nameError(); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+
+          <mat-form-field appearance="fill">
+            <mat-label>Website URL</mat-label>
+            <input matInput formControlName="websiteUrl" placeholder="https://www.contoso.com" />
+            @if (websiteError(); as message) {
+              <mat-error>{{ message }}</mat-error>
+            }
+          </mat-form-field>
+
+          <div style="display:flex; gap:10px; margin-top:6px">
+            <button
+              mat-flat-button
+              class="btn-grad"
+              type="submit"
+              [disabled]="companies.submitting()"
+            >
+              {{ companies.submitting() ? 'Submitting…' : 'Submit' }}
+            </button>
+            <button mat-stroked-button class="btn-ghost" type="button" (click)="reset()">
+              Clear
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   `,
 })
 export class CompanyFormComponent {
   protected readonly companies = inject(CompanyService);
   private readonly fb = inject(FormBuilder);
 
-  protected readonly success = this.companies.lastResult;
-  protected readonly serverError = signal(this.companies.error());
-
   protected readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(200)]],
     websiteUrl: ['', [Validators.required, Validators.pattern(/^https?:\/\/.+\..+/i)]],
   });
 
-  protected isInvalid(control: 'name' | 'websiteUrl'): boolean {
-    const field = this.form.controls[control];
-    const locallyInvalid = field.invalid && (field.dirty || field.touched);
-
-    return locallyInvalid || messageForField(this.companies.error(), control) !== null;
-  }
-
-  protected nameError(): string {
+  /** Server message wins when present; it is the authoritative rule. */
+  protected nameError(): string | null {
     const fromServer = messageForField(this.companies.error(), 'name');
 
     if (fromServer) {
@@ -111,6 +113,10 @@ export class CompanyFormComponent {
     }
 
     const control = this.form.controls.name;
+
+    if (!control.invalid || !(control.dirty || control.touched)) {
+      return null;
+    }
 
     if (control.hasError('required')) {
       return 'Company name is required.';
@@ -123,7 +129,7 @@ export class CompanyFormComponent {
     return 'Company name is not valid.';
   }
 
-  protected websiteError(): string {
+  protected websiteError(): string | null {
     const fromServer = messageForField(this.companies.error(), 'websiteUrl');
 
     if (fromServer) {
@@ -131,6 +137,10 @@ export class CompanyFormComponent {
     }
 
     const control = this.form.controls.websiteUrl;
+
+    if (!control.invalid || !(control.dirty || control.touched)) {
+      return null;
+    }
 
     if (control.hasError('required')) {
       return 'Website URL is required.';
@@ -140,8 +150,6 @@ export class CompanyFormComponent {
   }
 
   protected async submit(): Promise<void> {
-    this.serverError.set(null);
-
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

@@ -50,6 +50,47 @@ export class CompanyService {
 
   readonly hasResults = computed(() => this.resultsSignal().length > 0);
 
+  /**
+   * Dashboard figures, derived from whatever is currently loaded rather than
+   * fetched from a separate endpoint. Keeping this a computed signal means the
+   * stat cards and the chart cannot drift out of step with the table below them.
+   */
+  readonly stats = computed(() => {
+    const companies = this.resultsSignal().map((hit) => hit.company);
+    const total = companies.length;
+
+    if (total === 0) {
+      return { total: 0, averageRelevance: 0, strong: 0, weakest: null as string | null };
+    }
+
+    const sum = companies.reduce((acc, company) => acc + company.relevanceScore, 0);
+    const sorted = [...companies].sort((a, b) => a.relevanceScore - b.relevanceScore);
+
+    return {
+      total,
+      averageRelevance: sum / total,
+      strong: companies.filter((company) => company.relevanceScore >= 0.8).length,
+      weakest: sorted[0]?.name ?? null,
+    };
+  });
+
+  /**
+   * Counts of companies per relevance band, for the distribution chart.
+   * Bands are fixed so the x-axis stays stable as records are added.
+   */
+  readonly relevanceBands = computed(() => {
+    const labels = ['0.5–0.6', '0.6–0.7', '0.7–0.8', '0.8–0.9', '0.9–1.0'];
+    const counts = [0, 0, 0, 0, 0];
+
+    for (const { company } of this.resultsSignal()) {
+      // Anything stored cleared the 0.55 threshold, so the first band starts at 0.5.
+      const index = Math.min(4, Math.max(0, Math.floor(company.relevanceScore * 10) - 5));
+      counts[index] += 1;
+    }
+
+    return { labels, counts };
+  });
+
   /** Submits a new company. Resolves to null on failure; the error signal carries the detail. */
   submit(company: NewCompany): Promise<CreateCompanyResult | null> {
     this.submittingSignal.set(true);
