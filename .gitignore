@@ -49,3 +49,9 @@ appsettings.*.Local.json
 # ---- Python helper ----
 __pycache__/
 *.pyc
+
+# ---- Local-only working files ----
+# The exercise brief and the local assistant instructions are kept on disk for
+# reference but deliberately not published with the solution.
+CLAUDE.md
+*.pdf
